@@ -1,0 +1,34 @@
+Complete
+
+No story is BLOCKED. Nothing was pushed, merged, tagged, or deployed. No sign-off or approval was recorded for anyone.
+
+## 1. Stories done
+None are `Done`. The Done state needs a human to verify the DoD (tracker vocabulary: Not started -> In progress -> In review -> Merged -> Done).
+
+## 2. Stories awaiting human review (all `In review`), with ASSUMPTIONs
+Full wording is in each commit body. Review notes:
+
+- T1, T3 (committed before this run): not re-reviewed here.
+- T2 (56f513e) quote-engine write-path change, needs Tech Lead review. ASSUMPTION: updating the one existing assertion in quote-repository.test.ts that pinned `set(order)` is allowed, since the DoD requires the call shape to change. Latent issue: merge deep-merges `breakdown` (see T15 review 3.1).
+- T4 (6daf8d1) ASSUMPTION: NotFound = null. ASSUMPTION: no emulator, so the "emulator" integration test is an in-memory fake with optimistic-retry transactions.
+- T5 (7868053) ASSUMPTION: adapter is a function type `ModelFileCheck` so T6 can inject a fake.
+- T6 (67a5b22) ASSUMPTION: an already-decided quote answers already_decided before the file check (SAD flow 4). getOrderState returns {kind: not_found|ready|decided}.
+- T7 (f740f75) ASSUMPTION: response shape {state, decision?, decidedAt?, quote}; malformed id -> same 404; 500 -> {order.internal_error}. Smoke test replaced by Fastify inject tests (sandbox cannot bind ports).
+- T8 (de4e262), T9 (ff004a8) ASSUMPTION: success bodies {status: "confirmed"} / {status: "declined"}.
+- T10 (9e46468) ASSUMPTION: "session" = client IP; confirm and decline share one counter of 10/min.
+- T11 (12d9a96) ASSUMPTION: the shared request-logging hook satisfies SAD §8; the "manual review" is replaced by an exact-key-set assertion.
+- T12 (8646e57) ASSUMPTION: in-memory Firestore fake instead of the emulator (proves the logic, not Firestore's isolation).
+- T13 (7769928) NOT RUN: no k6, no port binding in the sandbox. ASSUMPTION: CI uses an in-memory-repository load-test server (no Firestore credentials), so it measures service overhead, not Firestore latency. 24 req/s combined. QG-2 retargeting ambiguity is flagged in the commit for the Tech Lead.
+- T14 (fadfbe5) Repo side only. Open for a human: run on the VM, see the dashboard, fire the 409 alert. PromQL is unverified (no promtool). ASSUMPTION: reuse the single stl-upload systemd unit; 409 alert threshold 0.1/s for 5m.
+- T15 (e752338) Review artefact at docs/features/order-confirmation/security-review.md. SIGN-OFF NOT RECORDED. Follow-ups F1-F7, notably: fileId (the capability) is logged in URL paths; merge:true deep-merges breakdown and still lets a re-quote rewrite a decided price; the IP limiter is one global bucket behind an untrusted proxy.
+- T17 (f412cb9) ASSUMPTION: any 2xx resolves; order.rate_limited / order.internal_error fall to generic text.
+- T18 (2002f24) ASSUMPTION: every failure, including a network error, ends in a terminal order_error screen (no retry); fileId optional on quote_ready so existing tests pass unchanged. US-04/US-05 reopen-after-reload is not built (per the task).
+- T16 (37d93c9) CHANGELOG + KB note done. The DoD item "tag created" was NOT done (Ralph never tags).
+
+## 3. Stories BLOCKED
+None.
+
+## Environment notes
+- `npm test`: 19 quote-engine integration tests fail with `listen EPERM` in this sandbox, identically with and without these changes (confirmed by stashing). All other tests, typecheck and lint pass.
+- epic note: sad.md is still `Draft`; the epic says tickets should not move past Not started until it is Accepted. This run proceeded on PROMPT.md's instruction.
+- A Firebase Admin SDK key file sits in the repo root. It is gitignored and untracked, and was not opened.
